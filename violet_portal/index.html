@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Violet Portal</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+  <div class="ambient"></div>
+  <header class="topbar"><a class="brand" href="#" id="brandHome"><span class="brand-mark">V</span> VIOLET<span>PORTAL</span></a><span class="tag">SECURE • MEMBER AREA</span></header>
+  <main>
+    <section id="welcome" class="panel welcome">
+      <div class="eyebrow">WELCOME TO YOUR SPACE</div><h1>Access your<br><span>next level.</span></h1>
+      <p class="muted">A clean, secure member portal with a premium dark interface.</p>
+      <div class="button-row"><button class="btn primary" data-show="signup">Create account</button><button class="btn secondary" data-show="login">User login</button><button class="btn ghost" data-show="adminLogin">Admin login</button></div>
+      <div class="fine">Demo catalogue only. No real payment-card data or card sales.</div>
+    </section>
+
+    <section id="signup" class="panel auth hidden">
+      <button class="back" data-show="welcome">← Back</button><div class="eyebrow">NEW MEMBER</div><h2>Create account</h2>
+      <label>Username<input id="suName" autocomplete="username" placeholder="Choose a username"></label>
+      <label>Email address<input id="suEmail" type="email" autocomplete="email" placeholder="you@example.com"></label>
+      <label>Password<input id="suPass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></label>
+      <button id="sendOtp" class="btn primary full">Create account & send OTP</button>
+      <div id="otpArea" class="hidden"><label>Email OTP<input id="suOtp" inputmode="numeric" placeholder="Enter verification code"></label><button id="verifyOtp" class="btn secondary full">Verify email</button></div>
+      <p class="hint">Use a real email address you can access. Check your inbox and spam folder.</p>
+    </section>
+
+    <section id="login" class="panel auth hidden">
+      <button class="back" data-show="welcome">← Back</button><div class="eyebrow">MEMBER ACCESS</div><h2>Welcome back</h2>
+      <label>Email address<input id="liEmail" type="email" autocomplete="email"></label><label>Password<input id="liPass" type="password" autocomplete="current-password"></label>
+      <button id="userLogin" class="btn primary full">Login</button>
+    </section>
+
+    <section id="adminLogin" class="panel auth hidden">
+      <button class="back" data-show="welcome">← Back</button><div class="eyebrow">RESTRICTED AREA</div><h2>Admin login</h2>
+      <label>Admin email<input id="adEmail" type="email" autocomplete="username"></label><label>Password<input id="adPass" type="password" autocomplete="current-password"></label>
+      <button id="adminSignIn" class="btn primary full">Secure admin login</button>
+      <p class="hint">Admin access is granted only to accounts explicitly assigned the admin role in the database.</p>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <div class="dash-head"><div><div class="eyebrow">MEMBER WORKSPACE</div><h2>Dashboard</h2><p class="muted" id="hello"></p></div><button id="logout" class="btn ghost">Logout</button></div>
+      <nav class="tabs"><button class="tab active" data-tab="homeTab">Home</button><button class="tab" data-tab="profileTab">Profile</button></nav>
+      <div id="homeTab" class="tabpage">
+        <div class="section-title"><div><div class="eyebrow">EXPLORE</div><h2>Demo catalogue</h2></div><span class="pill">PLACEHOLDER</span></div>
+        <p class="muted">These are illustrative categories only, not payment cards, account credentials, or offers to buy or sell financial data.</p>
+        <div class="grid">
+          <article class="catalog"><div class="card-icon">V</div><h3>Visa — Demo</h3><p>Choose a sample tier</p><div class="tiers"><button data-tier="5K–10K">5K–10K</button><button data-tier="20K–40K">20K–40K</button><button data-tier="30K–100K">30K–100K</button><button data-tier="500K–1M">500K–1M</button></div><div class="price" id="visaPrice">Select a tier</div><div class="fine">Board: [BOARD NAME]</div></article>
+          <article class="catalog"><div class="card-icon">M</div><h3>Mastercard — Demo</h3><p>Choose a sample tier</p><div class="tiers"><button data-tier="5K–10K">5K–10K</button><button data-tier="20K–40K">20K–40K</button><button data-tier="30K–100K">30K–100K</button><button data-tier="500K–1M">500K–1M</button></div><div class="price" id="masterPrice">Select a tier</div><div class="fine">Board: [BOARD NAME]</div></article>
+        </div>
+        <p class="hint">Sample display only: DM @ [RATE PLACEHOLDER]</p>
+      </div>
+      <div id="profileTab" class="tabpage hidden"><div class="catalog profile"><div class="eyebrow">YOUR ACCOUNT</div><h3 id="profileName">Member</h3><p id="profileEmail" class="muted"></p><p class="muted">Saved progress: <strong id="progress">0</strong> demo selections</p></div></div>
+    </section>
+
+    <section id="adminPanel" class="hidden">
+      <div class="dash-head"><div><div class="eyebrow">RESTRICTED AREA</div><h2>Admin panel</h2><p class="muted">Account overview and activity. Passwords are never accessible.</p></div><button id="adminLogout" class="btn ghost">Logout</button></div>
+      <div class="stats"><div class="stat"><span>Total members</span><strong id="memberCount">—</strong></div><div class="stat"><span>Recorded logins</span><strong id="loginCount">—</strong></div></div>
+      <div class="catalog"><h3>Registered members</h3><div class="table-wrap"><table><thead><tr><th>Username</th><th>Email</th><th>Created</th></tr></thead><tbody id="usersBody"><tr><td colspan="3">Loading…</td></tr></tbody></table></div></div>
+      <div class="catalog"><h3>Recent login activity</h3><div class="table-wrap"><table><thead><tr><th>Email</th><th>Time</th></tr></thead><tbody id="activityBody"></tbody></table></div></div>
+    </section>
+    <div id="notice" role="status" class="notice hidden"></div>
+  </main>
+  <footer>VIOLET PORTAL <span>© 2026</span></footer>
+  <script src="app.js"></script>
+</body></html>
