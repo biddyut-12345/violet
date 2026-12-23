@@ -11,7 +11,10 @@ function note(msg){$("notice").textContent=msg;$("notice").classList.remove("hid
 function ready(){if(!configured){note("Setup required: add your Supabase URL and anon key in app.js, then run the SQL in supabase.sql.");return false}return true}
 document.querySelectorAll("[data-show]").forEach(b=>b.addEventListener("click",()=>show(b.dataset.show)));
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));b.classList.add("active");["homeTab","profileTab"].forEach(x=>$(x).classList.toggle("hidden",x!==b.dataset.tab))}));
-$("sendOtp").onclick=async()=>{if(!ready())return;const username=$("suName").value.trim(),email=$("suEmail").value.trim(),password=$("suPass").value;if(!username||!email||password.length<8)return note("Enter a username, valid email and password of at least 8 characters.");const {data,error}=await sb.auth.signUp({email,password,options:{data:{username}}});if(error)return note(error.message);$("otpArea").classList.remove("hidden");note("Verification code sent if email OTP is enabled in Supabase. Check your inbox.");};
+$("sendOtp").onclick=async()=>{if(!ready())return;const username=$("suName").value.trim(),email=$("suEmail").value.trim(),password=$("suPass").value;if(!username||!email||password.length<8)return note("Enter a username, valid email and password of at least 8 characters.");const {data,error}=await sb.auth.signUp({email,password,options: {
+  data: { username },
+  emailRedirectTo: "https://violetcc.netlify.app"
+}});if(error)return note(error.message);$("otpArea").classList.remove("hidden");note("Verification code sent if email OTP is enabled in Supabase. Check your inbox.");};
 $("verifyOtp").onclick=async()=>{if(!ready())return;const {data,error}=await sb.auth.verifyOtp({email:$("suEmail").value.trim(),token:$("suOtp").value.trim(),type:"signup"});if(error)return note(error.message);await loadUser(data.user);};
 async function login(admin=false){if(!ready())return;const email=$(admin?"adEmail":"liEmail").value.trim(),password=$(admin?"adPass":"liPass").value;const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)return note(error.message);await loadUser(data.user,admin)}
 $("userLogin").onclick=()=>login(false);$("adminSignIn").onclick=()=>login(true);
