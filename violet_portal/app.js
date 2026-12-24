@@ -122,8 +122,8 @@ async function verifyOTP() {
     const email = emailValue("suEmail");
     const token = $("suOtp").value.trim();
 
-    if (!email || !/^\d{6}$/.test(token)) {
-        return message("Enter your email and 6-digit OTP.");
+    if (!email || !/^\d{6,8}$/.test(token)) {
+        return message("Enter your email and 6-8 digit OTP.");
     }
 
     const button = $("verifyOtp");
@@ -452,3 +452,41 @@ async function initialize() {
 initialize();
 
 console.log("💜 Violet Portal loaded successfully!");
+// ==========================================
+// SHOW / HIDE PASSWORD
+// ==========================================
+
+["suPass", "liPass", "adPass"].forEach(id => {
+    const input = document.getElementById(id);
+
+    if (!input) return;
+
+    const button = document.createElement("button");
+
+    button.type = "button";
+    button.textContent = "Show password";
+
+    button.style.cssText = `
+        background: transparent;
+        color: #b76aff;
+        border: 1px solid #7040a0;
+        border-radius: 8px;
+        padding: 7px 14px;
+        margin-top: 8px;
+        cursor: pointer;
+        font-size: 13px;
+    `;
+
+    button.addEventListener("click", () => {
+        const visible = input.type === "text";
+
+        input.type = visible ? "password" : "text";
+        button.textContent = visible
+            ? "Show password"
+            : "Hide password";
+    });
+
+    input.insertAdjacentElement("afterend", button);
+});
+
+console.log("Violet password visibility enabled");
