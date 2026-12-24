@@ -6,7 +6,7 @@
 
 // SUPABASE CONFIGURATION
 const SUPABASE_URL = "https://qnymujnnqwcjqjrzxbfx.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_Lbrqkw0rcIPDZd-iq2n8qnoA_MQujkOKS";
+const SUPABASE_ANON_KEY = "sb_publishable_Lbrqkw0rcIPDZd-i2q8noA_MQujkOKS";
 
 const sb = window.supabase.createClient(
     SUPABASE_URL,
