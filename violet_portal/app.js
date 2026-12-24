@@ -1,228 +1,454 @@
 
-// ========================================
-// VIOLET PORTAL - SUPABASE AUTHENTICATION
-// ========================================
+/* ==========================================
+   VIOLET PORTAL - AUTHENTICATION SYSTEM
+   Supabase + Gmail OTP + Member Dashboard
+========================================== */
 
-// 1. SUPABASE CONFIGURATION
+// SUPABASE CONFIGURATION
 const SUPABASE_URL = "https://qnymujnnqwcjqjrzxbfx.supabase.co";
-const SUPABASE_ANON_KEY = "sb_publishable_Lbrqkw0rcIPDZd-i2q8noA_MQujkOKS";
+const SUPABASE_ANON_KEY = "sb_publishable_Lbrqkw0rcIPDZd-iq2n8qnoA_MQujkOKS";
 
-const supabase = window.supabase.createClient(
+const sb = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_ANON_KEY
 );
 
-// ========================================
-// 2. SIGNUP WITH EMAIL OTP
-// ========================================
+let currentProfile = null;
 
-async function signup(email, password) {
-    email = email.trim().toLowerCase();
+// HELPER FUNCTIONS
+const $ = id => document.getElementById(id);
 
-    if (!email || !password) {
-        alert("Please enter Gmail and password.");
-        return;
+function show(section) {
+    [
+        "welcome",
+        "signup",
+        "login",
+        "adminLogin",
+        "dashboard",
+        "adminPanel"
+    ].forEach(id => {
+        $(id)?.classList.toggle("hidden", id !== section);
+    });
+}
+
+function message(text) {
+    const notice = $("notice");
+    if (notice) {
+        notice.textContent = text;
+        notice.classList.remove("hidden");
+    } else {
+        alert(text);
+    }
+}
+
+function emailValue(id) {
+    return $(id).value.trim().toLowerCase();
+}
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[c]);
+}
+
+// NAVIGATION
+document.querySelectorAll("[data-show]").forEach(button => {
+    button.addEventListener("click", () => {
+        show(button.dataset.show);
+    });
+});
+
+// ==========================================
+// 1. SIGNUP + SEND OTP
+// ==========================================
+
+async function signup() {
+    const username = $("suName").value.trim();
+    const email = emailValue("suEmail");
+    const password = $("suPass").value;
+
+    if (!username || !email || !password) {
+        return message("Please fill all fields.");
     }
 
     if (password.length < 8) {
-        alert("Password must contain at least 8 characters.");
-        return;
+        return message("Password must be at least 8 characters.");
     }
 
-    const { data, error } = await supabase.auth.signUp({
-        email,
-        password
-    });
+    const button = $("sendOtp");
+    button.disabled = true;
+    button.textContent = "Sending OTP...";
 
-    if (error) {
-        alert(error.message);
-        return;
+    try {
+        const { data, error } = await sb.auth.signUp({
+            email,
+            password,
+            options: {
+                data: {
+                    username: username
+                }
+            }
+        });
+
+        if (error) throw error;
+
+        $("otpArea").classList.remove("hidden");
+
+        message(
+            data.session
+                ? "Account created successfully!"
+                : "OTP sent! Check your Gmail inbox and spam folder."
+        );
+
+    } catch (error) {
+        message(error.message);
+    } finally {
+        button.disabled = false;
+        button.textContent = "Create account & send OTP";
+    }
+}
+
+$("sendOtp")?.addEventListener("click", signup);
+
+// ==========================================
+// 2. VERIFY OTP
+// ==========================================
+
+async function verifyOTP() {
+    const email = emailValue("suEmail");
+    const token = $("suOtp").value.trim();
+
+    if (!email || !/^\d{6}$/.test(token)) {
+        return message("Enter your email and 6-digit OTP.");
     }
 
-    if (data.user && !data.session) {
-        alert("OTP sent to your email! Check your inbox.");
-        localStorage.setItem("violet_pending_email", email);
+    const button = $("verifyOtp");
+    button.disabled = true;
 
-        if (typeof showOTPSection === "function") {
-            showOTPSection();
+    try {
+        const { data, error } = await sb.auth.verifyOtp({
+            email,
+            token,
+            type: "signup"
+        });
+
+        if (error) throw error;
+
+        $("suOtp").value = "";
+
+        message("Email verified successfully! Welcome to Violet Portal 💜");
+
+        await loadUser(data.user);
+
+    } catch (error) {
+        message(error.message);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+$("verifyOtp")?.addEventListener("click", verifyOTP);
+
+// ==========================================
+// 3. RESEND OTP
+// ==========================================
+
+async function resendOTP() {
+    const email = emailValue("suEmail");
+
+    if (!email) {
+        return message("Enter your Gmail first.");
+    }
+
+    try {
+        const { error } = await sb.auth.resend({
+            type: "signup",
+            email
+        });
+
+        if (error) throw error;
+
+        message("New OTP requested. Check your Gmail.");
+
+    } catch (error) {
+        message(error.message);
+    }
+}
+
+// Create resend button automatically
+const otpArea = $("otpArea");
+
+if (otpArea && !$("resendOtp")) {
+    const resend = document.createElement("button");
+
+    resend.id = "resendOtp";
+    resend.type = "button";
+    resend.textContent = "Resend OTP";
+    resend.className = "btn ghost full";
+
+    otpArea.appendChild(resend);
+    resend.addEventListener("click", resendOTP);
+}
+
+// ==========================================
+// 4. USER LOGIN
+// ==========================================
+
+async function login() {
+    const email = emailValue("liEmail");
+    const password = $("liPass").value;
+
+    if (!email || !password) {
+        return message("Enter email and password.");
+    }
+
+    const button = $("userLogin");
+    button.disabled = true;
+
+    try {
+        const { data, error } =
+            await sb.auth.signInWithPassword({
+                email,
+                password
+            });
+
+        if (error) throw error;
+
+        await loadUser(data.user);
+
+    } catch (error) {
+        message(error.message);
+    } finally {
+        button.disabled = false;
+    }
+}
+
+$("userLogin")?.addEventListener("click", login);
+
+// ==========================================
+// 5. ADMIN LOGIN
+// ==========================================
+
+async function adminLogin() {
+    const email = emailValue("adEmail");
+    const password = $("adPass").value;
+
+    if (!email || !password) {
+        return message("Enter admin email and password.");
+    }
+
+    const button = $("adminSignIn");
+    button.disabled = true;
+
+    try {
+        const { data, error } =
+            await sb.auth.signInWithPassword({
+                email,
+                password
+            });
+
+        if (error) throw error;
+
+        const { data: profile, error: profileError } =
+            await sb.from("profiles")
+                .select("id,is_admin,username,email,progress")
+                .eq("id", data.user.id)
+                .maybeSingle();
+
+        if (profileError) throw profileError;
+
+        if (!profile || profile.is_admin !== true) {
+            await sb.auth.signOut();
+            return message("Admin access denied.");
         }
-    } else {
-        alert("Account created successfully!");
+
+        currentProfile = profile;
+        await loadAdmin();
+        show("adminPanel");
+
+    } catch (error) {
+        message(error.message);
+    } finally {
+        button.disabled = false;
     }
 }
 
-// ========================================
-// 3. VERIFY SIGNUP OTP
-// ========================================
+$("adminSignIn")?.addEventListener("click", adminLogin);
 
-async function verifyOTP(email, token) {
-    email = email.trim().toLowerCase();
-    token = token.trim();
+// ==========================================
+// 6. LOAD USER PROFILE
+// ==========================================
 
-    if (!email || !token) {
-        alert("Enter your email and OTP.");
-        return;
-    }
-
-    const { data, error } = await supabase.auth.verifyOtp({
-        email,
-        token,
-        type: "signup"
-    });
+async function loadUser(user) {
+    const { data: profile, error } =
+        await sb.from("profiles")
+            .select("*")
+            .eq("id", user.id)
+            .maybeSingle();
 
     if (error) {
-        alert(error.message);
+        return message("Profile loading failed: " + error.message);
+    }
+
+    if (!profile) {
+        return message(
+            "Profile not found. Check your Supabase profile creation trigger."
+        );
+    }
+
+    if (profile.is_admin === true) {
+        currentProfile = profile;
+        await loadAdmin();
+        show("adminPanel");
         return;
     }
 
-    localStorage.removeItem("violet_pending_email");
+    currentProfile = profile;
 
-    alert("Email verified successfully! Welcome to Violet Portal 💜");
+    $("hello").textContent =
+        "Hello, " + (profile.username || "Member");
 
-    if (typeof showDashboard === "function") {
-        showDashboard(data.user);
+    $("profileName").textContent =
+        profile.username || "Member";
+
+    $("profileEmail").textContent = user.email || "";
+
+    $("progress").textContent =
+        Number(profile.progress || 0);
+
+    // Record login activity
+    const { error: activityError } =
+        await sb.from("login_events")
+            .insert({ user_id: user.id });
+
+    if (activityError) {
+        console.warn("Activity logging:", activityError.message);
     }
 
-    return data;
+    show("dashboard");
 }
 
-// ========================================
-// 4. RESEND OTP
-// ========================================
+// ==========================================
+// 7. ADMIN DASHBOARD
+// ==========================================
 
-async function resendOTP(email) {
-    email = email.trim().toLowerCase();
+async function loadAdmin() {
+    const { data: users, error: usersError } =
+        await sb.from("profiles")
+            .select("username,email,created_at")
+            .order("created_at", { ascending: false });
 
-    const { error } = await supabase.auth.resend({
-        type: "signup",
-        email
+    if (usersError) {
+        return message(usersError.message);
+    }
+
+    const { data: logs, error: logsError } =
+        await sb.from("login_events")
+            .select("created_at,user_id,profiles(email)")
+            .order("created_at", { ascending: false })
+            .limit(30);
+
+    if (logsError) {
+        return message(logsError.message);
+    }
+
+    $("memberCount").textContent = users.length;
+    $("loginCount").textContent = logs.length;
+
+    $("usersBody").innerHTML = users.map(user => `
+        <tr>
+            <td>${escapeHTML(user.username || "-")}</td>
+            <td>${escapeHTML(user.email || "-")}</td>
+            <td>${user.created_at
+                ? new Date(user.created_at).toLocaleDateString()
+                : "-"}</td>
+        </tr>
+    `).join("");
+
+    $("activityBody").innerHTML = logs.map(log => `
+        <tr>
+            <td>${escapeHTML(log.profiles?.email || "Member")}</td>
+            <td>${log.created_at
+                ? new Date(log.created_at).toLocaleString()
+                : "-"}</td>
+        </tr>
+    `).join("");
+}
+
+// ==========================================
+// 8. DEMO CATALOGUE
+// ==========================================
+
+document.querySelectorAll(".tiers button").forEach(button => {
+    button.addEventListener("click", async () => {
+        const card = button.closest(".catalog");
+        const isVisa = card?.querySelector("h3")
+            ?.textContent.includes("Visa");
+
+        const output = $(isVisa ? "visaPrice" : "masterPrice");
+
+        if (output) {
+            output.textContent =
+                button.dataset.tier + " - Demo selection";
+        }
+
+        if (!currentProfile) return;
+
+        const next = Number(currentProfile.progress || 0) + 1;
+
+        const { error } = await sb.from("profiles")
+            .update({ progress: next })
+            .eq("id", currentProfile.id);
+
+        if (error) {
+            return message(error.message);
+        }
+
+        currentProfile.progress = next;
+        $("progress").textContent = next;
     });
+});
 
-    if (error) {
-        alert(error.message);
-        return;
-    }
-
-    alert("A new OTP has been sent to your email!");
-}
-
-// ========================================
-// 5. LOGIN
-// ========================================
-
-async function login(email, password) {
-    email = email.trim().toLowerCase();
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password
-    });
-
-    if (error) {
-        alert(error.message);
-        return;
-    }
-
-    alert("Login successful! 💜");
-
-    if (typeof showDashboard === "function") {
-        showDashboard(data.user);
-    }
-
-    return data;
-}
-
-// ========================================
-// 6. FORGOT PASSWORD
-// ========================================
-
-async function forgotPassword(email) {
-    email = email.trim().toLowerCase();
-
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + "/reset-password.html"
-    });
-
-    if (error) {
-        alert(error.message);
-        return;
-    }
-
-    alert("Password reset email sent!");
-}
-
-// ========================================
-// 7. UPDATE PASSWORD
-// ========================================
-
-async function updatePassword(newPassword) {
-    if (!newPassword || newPassword.length < 8) {
-        alert("Password must contain at least 8 characters.");
-        return;
-    }
-
-    const { error } = await supabase.auth.updateUser({
-        password: newPassword
-    });
-
-    if (error) {
-        alert(error.message);
-        return;
-    }
-
-    alert("Password updated successfully!");
-}
-
-// ========================================
-// 8. LOGOUT
-// ========================================
+// ==========================================
+// 9. LOGOUT
+// ==========================================
 
 async function logout() {
-    const { error } = await supabase.auth.signOut();
+    const { error } = await sb.auth.signOut();
 
     if (error) {
-        alert(error.message);
-        return;
+        return message(error.message);
     }
 
-    alert("Logged out successfully!");
-
-    window.location.href = "/";
+    currentProfile = null;
+    show("welcome");
+    message("Logged out successfully.");
 }
 
-// ========================================
-// 9. CHECK CURRENT SESSION
-// ========================================
+$("logout")?.addEventListener("click", logout);
+$("adminLogout")?.addEventListener("click", logout);
 
-async function checkSession() {
-    const { data, error } = await supabase.auth.getSession();
+// ==========================================
+// 10. SESSION RESTORE
+// ==========================================
+
+async function initialize() {
+    const { data, error } = await sb.auth.getSession();
 
     if (error) {
         console.error(error.message);
-        return null;
+        return;
     }
 
-    return data.session;
+    if (data.session?.user) {
+        await loadUser(data.session.user);
+    }
 }
 
-// ========================================
-// 10. AUTH STATE LISTENER
-// ========================================
+initialize();
 
-supabase.auth.onAuthStateChange((event, session) => {
-    console.log("Violet Auth:", event);
-
-    if (event === "SIGNED_IN") {
-        console.log("User logged in:", session?.user?.email);
-    }
-
-    if (event === "SIGNED_OUT") {
-        console.log("User logged out");
-    }
-
-    if (event === "PASSWORD_RECOVERY") {
-        console.log("Password recovery started");
-    }
-});
-
-console.log("💜 Violet Portal Authentication Loaded");
+console.log("💜 Violet Portal loaded successfully!");
