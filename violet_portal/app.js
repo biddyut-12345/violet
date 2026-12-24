@@ -56,11 +56,44 @@ function escapeHTML(value) {
 }
 
 // NAVIGATION
-document.querySelectorAll("[data-show]").forEach(button => {
-    button.addEventListener("click", () => {
-        show(button.dataset.show);
+
+// ==========================================
+// VIOLET PORTAL - HOME / PROFILE TAB FIX
+// ==========================================
+
+document.querySelectorAll("[data-tab]").forEach(button => {
+
+    button.addEventListener("click", function () {
+
+        const selectedTab = this.dataset.tab;
+
+        // Hide both sections
+        const home = document.getElementById("homeTab");
+        const profile = document.getElementById("profileTab");
+
+        home.style.display = "none";
+        profile.style.display = "none";
+
+        // Show selected section
+        if (selectedTab === "homeTab") {
+            home.style.display = "block";
+        }
+
+        if (selectedTab === "profileTab") {
+            profile.style.display = "block";
+        }
+
+        // Update active button
+        document.querySelectorAll("[data-tab]").forEach(tab => {
+            tab.classList.remove("active");
+        });
+
+        this.classList.add("active");
+
     });
+
 });
+
 
 // ==========================================
 // 1. SIGNUP + SEND OTP
