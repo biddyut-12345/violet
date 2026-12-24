@@ -61,38 +61,66 @@ function escapeHTML(value) {
 // VIOLET PORTAL - HOME / PROFILE TAB FIX
 // ==========================================
 
+
+/* =====================================
+   VIOLET PORTAL - PROFILE TAB FIX
+===================================== */
+
+function switchDashboardTab(tabName) {
+
+    const home = document.getElementById("homeTab");
+    const profile = document.getElementById("profileTab");
+
+    const homeButton = document.querySelector(
+        '[data-tab="homeTab"]'
+    );
+
+    const profileButton = document.querySelector(
+        '[data-tab="profileTab"]'
+    );
+
+    if (!home || !profile) {
+        console.error("Dashboard tab sections not found");
+        return;
+    }
+
+    // Hide both sections first
+    home.classList.add("hidden");
+    profile.classList.add("hidden");
+
+    home.style.setProperty("display", "none", "important");
+    profile.style.setProperty("display", "none", "important");
+
+    // Reset active buttons
+    homeButton?.classList.remove("active");
+    profileButton?.classList.remove("active");
+
+    // Show selected section
+    if (tabName === "homeTab") {
+        home.classList.remove("hidden");
+        home.style.setProperty("display", "block", "important");
+        homeButton?.classList.add("active");
+    }
+
+    if (tabName === "profileTab") {
+        profile.classList.remove("hidden");
+        profile.style.setProperty("display", "block", "important");
+        profileButton?.classList.add("active");
+    }
+}
+
+// Connect buttons
 document.querySelectorAll("[data-tab]").forEach(button => {
 
-    button.addEventListener("click", function () {
-
-        const selectedTab = this.dataset.tab;
-
-        // Hide both sections
-        const home = document.getElementById("homeTab");
-        const profile = document.getElementById("profileTab");
-
-        home.style.display = "none";
-        profile.style.display = "none";
-
-        // Show selected section
-        if (selectedTab === "homeTab") {
-            home.style.display = "block";
-        }
-
-        if (selectedTab === "profileTab") {
-            profile.style.display = "block";
-        }
-
-        // Update active button
-        document.querySelectorAll("[data-tab]").forEach(tab => {
-            tab.classList.remove("active");
-        });
-
-        this.classList.add("active");
-
+    button.addEventListener("click", () => {
+        switchDashboardTab(button.dataset.tab);
     });
 
 });
+
+// Default dashboard tab
+switchDashboardTab("homeTab");
+
 
 
 // ==========================================
