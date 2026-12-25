@@ -30,7 +30,13 @@ function show(section) {
         $(id)?.classList.toggle("hidden", id !== section);
     });
 }
+// FIX: CONNECT ALL NAVIGATION BUTTONS
 
+document.querySelectorAll("[data-show]").forEach(button => {
+    button.addEventListener("click", () => {
+        show(button.dataset.show);
+    });
+});
 function message(text) {
     const notice = $("notice");
     if (notice) {
